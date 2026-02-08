@@ -1,0 +1,25 @@
+import hashlib
+import time
+import os
+
+LOG_DIR = "logs"
+LOG_FILE = os.path.join(LOG_DIR, "audit.log")
+
+os.makedirs(LOG_DIR, exist_ok=True)
+
+def _last_hash():
+    try:
+        with open(LOG_FILE, "rb") as f:
+            return f.readlines()[-1].split(b"|")[-1].strip()
+    except:
+        return b"GENESIS"
+
+def log_event(event: str):
+    ts = str(time.time())
+    prev = _last_hash()
+
+    payload = f"{ts}|{event}|{prev.decode()}".encode()
+    digest = hashlib.sha256(payload).hexdigest()
+
+    with open(LOG_FILE, "ab") as f:
+        f.write(payload + b"|" + digest.encode() + b"\n")
